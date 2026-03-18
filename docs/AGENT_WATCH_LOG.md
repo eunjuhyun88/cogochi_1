@@ -20,6 +20,371 @@ Purpose: 작업 중복을 막고, 작업 전/후 실제 변경 이력을 시간 
 
 ## Entries
 
+## [2026-03-19 01:26:00 +0900] START W-20260319-0126-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- Base `origin/main`: `0c1411f6dd87ad502d54a14bb63b9d5c95ced1b9`
+- Working tree:
+  - dirty before start: current strategy-lab / arena proof-gate / dev-runtime slice remains uncommitted
+- Scope (planned):
+  - refactor page-level scroll behavior so Arena reads as one screen with one scroll container
+  - remove the clipped-content / half-scroll feel caused by nested hidden overflow
+  - compress Arena mission chrome so blocked and active states fit the viewport more cleanly
+- Overlap check (before work):
+  - owned files for this slice: `src/routes/+layout.svelte`, `src/components/mission/MissionFlowShell.svelte`, `src/routes/arena/+page.svelte`, and supporting page docs/logs
+- Startup validation:
+  - `git status --short --branch`: dirty in current owned files only
+  - `npm run safe:status`: PASS
+- Status: IN_PROGRESS
+
+## [2026-03-19 01:37:00 +0900] FINISH W-20260319-0126-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- What changed:
+  - changed global non-Terminal route layout to use one consistent `main-content` scroll container instead of desktop hidden overflow
+  - compressed `MissionFlowShell` so the mission header occupies less vertical space and stays sticky while the page scrolls
+  - refit Arena blocked-state layout so it centers cleanly on large screens and degrades to one-column page scroll on smaller heights and mobile
+  - updated `docs/page-specs/arena-page.md` to document the one-page / one-scroll-container expectation
+- Validation:
+  - `npm run docs:check`: PASS
+  - `npm run check`: PASS (`0 errors, 47 pre-existing warnings`)
+  - `npm run build`: PASS
+  - `npm run ctx:compact`: PASS
+  - `npm run ctx:check -- --strict`: PASS
+- Commit / Push:
+  - commit hash: pending
+  - push target requested: `https://github.com/eunjuhyun88/cogochi_1`
+- Final working tree status:
+  - modified: `docs/AGENT_WATCH_LOG.md`
+  - modified: `docs/page-specs/arena-page.md`
+  - modified: `docs/page-specs/lab-page.md`
+  - modified: `docs/page-specs/terminal-page.md`
+  - modified: `src/components/agent/StrategyVariantWorkbench.svelte`
+  - modified: `src/components/mission/MissionFlowShell.svelte`
+  - modified: `src/lib/stores/agentVariantStore.ts`
+  - modified: `src/routes/+layout.svelte`
+  - modified: `src/routes/agent/+page.svelte`
+  - modified: `src/routes/arena/+page.svelte`
+  - modified: `vite.config.ts`
+  - untracked: `src/lib/engine/strategyLabRuntime.ts`
+- Status: DONE
+
+## [2026-03-19 01:16:00 +0900] START W-20260319-0116-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- Base `origin/main`: `0c1411f6dd87ad502d54a14bb63b9d5c95ced1b9`
+- Working tree:
+  - dirty before start: current strategy-lab / arena proof-gate slice remains uncommitted
+- Scope (planned):
+  - fix dev hydration so the Arena proof-gate CTA buttons work in the browser
+  - resolve the external `node_modules` symlink path issue in Vite dev serving
+- Overlap check (before work):
+  - owned files for this slice: `vite.config.ts` and `docs/AGENT_WATCH_LOG.md`
+- Startup validation:
+  - `git status --short --branch`: dirty in current owned files only
+  - `npm run safe:status`: PASS
+- Status: IN_PROGRESS
+
+## [2026-03-19 01:24:00 +0900] FINISH W-20260319-0116-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- What changed:
+  - updated `vite.config.ts` so Vite dev server allows the realpath of the external `node_modules` symlink target
+  - restored browser hydration for the current workspace dev server when dependencies resolve through `/Users/ej/Downloads/maxidoge-clones/frontend/node_modules`
+  - verified the Arena proof-gate CTA buttons now navigate in a real browser session
+- Validation:
+  - `npm run check`: PASS (`0 errors, 47 pre-existing warnings`)
+  - `npm run build`: PASS
+  - `npm run docs:check`: PASS
+  - `npm run dev -- --host 127.0.0.1 --port 4173`: PASS
+  - Playwright `/arena` proof-gate render: PASS
+  - Playwright `Return to Terminal` click: PASS (`/terminal`)
+  - Playwright `Open Agent HQ` click: PASS (`/agent?tab=train`)
+  - latest browser console logs no longer contain the prior `403 /@fs/.../entry.js` hydration failure
+  - `npm run ctx:compact`: PASS
+  - `npm run ctx:check -- --strict`: FAIL (`brief next step missing`) even though the regenerated brief currently contains an `Immediate Next Step` section
+- Commit / Push:
+  - not requested
+  - no commit
+  - no push
+- Final working tree status:
+  - modified: `docs/AGENT_WATCH_LOG.md`
+  - modified: `docs/page-specs/arena-page.md`
+  - modified: `docs/page-specs/lab-page.md`
+  - modified: `docs/page-specs/terminal-page.md`
+  - modified: `src/components/agent/StrategyVariantWorkbench.svelte`
+  - modified: `src/lib/stores/agentVariantStore.ts`
+  - modified: `src/routes/agent/+page.svelte`
+  - modified: `src/routes/arena/+page.svelte`
+  - modified: `vite.config.ts`
+  - untracked: `src/lib/engine/strategyLabRuntime.ts`
+- Status: DONE
+
+## [2026-03-19 01:07:00 +0900] START W-20260319-0107-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- Base `origin/main`: `0c1411f6dd87ad502d54a14bb63b9d5c95ced1b9`
+- Working tree:
+  - dirty before start: current strategy-lab / arena proof-gate slice remains uncommitted
+- Scope (planned):
+  - verify the current Arena proof-gate flow in a real browser session
+  - confirm the blocked state is visible and the CTA labels are present in the interactive UI
+- Overlap check (before work):
+  - no new file ownership beyond `docs/AGENT_WATCH_LOG.md`; this slice is browser validation only
+- Startup validation:
+  - `git status --short --branch`: dirty in current owned files only
+  - `npm run safe:status`: PASS
+- Status: IN_PROGRESS
+
+## [2026-03-19 01:12:00 +0900] FINISH W-20260319-0107-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- What changed:
+  - verified the Arena route in a real Playwright-driven browser session
+  - confirmed the proof-gate UI is visible in the rendered page
+  - confirmed the current CTA buttons do not navigate because client hydration is failing in dev
+- Validation:
+  - Playwright open to `http://127.0.0.1:4176/arena`: PASS
+  - Playwright snapshot: PASS
+  - verified visible UI copy: `ARENA LOCKED`, `Proof-ready build required`, `Return to Terminal`, `Open Agent HQ`
+  - browser console: FAIL due `403` on `/@fs/Users/ej/Downloads/maxidoge-clones/frontend/node_modules/@sveltejs/kit/src/runtime/client/entry.js`
+  - CTA click test: FAIL, `Return to Terminal` click leaves URL on `/arena`
+- Commit / Push:
+  - not requested
+  - no commit
+  - no push
+- Final working tree status:
+  - modified: `docs/AGENT_WATCH_LOG.md`
+  - modified: `docs/page-specs/arena-page.md`
+  - modified: `docs/page-specs/lab-page.md`
+  - modified: `docs/page-specs/terminal-page.md`
+  - modified: `src/components/agent/StrategyVariantWorkbench.svelte`
+  - modified: `src/lib/stores/agentVariantStore.ts`
+  - modified: `src/routes/agent/+page.svelte`
+  - modified: `src/routes/arena/+page.svelte`
+  - untracked: `src/lib/engine/strategyLabRuntime.ts`
+- Status: DONE
+
+## [2026-03-19 01:00:00 +0900] START W-20260319-0100-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- Base `origin/main`: `0c1411f6dd87ad502d54a14bb63b9d5c95ced1b9`
+- Working tree:
+  - dirty before start: current strategy-lab / arena proof-gate slice remains uncommitted
+- Scope (planned):
+  - run the current app locally and confirm the dev server responds on the main mission routes
+  - verify the Arena route boots with the current proof-gate changes applied
+- Overlap check (before work):
+  - no new file ownership beyond `docs/AGENT_WATCH_LOG.md`; this slice is execution verification only
+- Startup validation:
+  - `git status --short --branch`: dirty in current owned files only
+  - `npm run safe:status`: PASS
+- Status: IN_PROGRESS
+
+## [2026-03-19 01:05:00 +0900] FINISH W-20260319-0100-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- What changed:
+  - started the local Vite dev server for the current branch state
+  - verified `/` responds with `HTTP/1.1 200 OK`
+  - verified `/arena` responds with `HTTP/1.1 200 OK`
+  - confirmed the rendered `/arena` HTML contains the proof-gate UI text (`ARENA LOCKED`, `Proof-ready build required`, `Return to Terminal`, `Open Agent HQ`)
+- Validation:
+  - `npm run dev -- --host 127.0.0.1 --port 4173`: PASS, auto-bound to `http://127.0.0.1:4176/`
+  - `curl -I http://127.0.0.1:4176/`: PASS (`200 OK`)
+  - `curl -I http://127.0.0.1:4176/arena`: PASS (`200 OK`)
+  - `curl -sS http://127.0.0.1:4176/arena | rg ...`: PASS
+- Commit / Push:
+  - not requested
+  - no commit
+  - no push
+- Final working tree status:
+  - modified: `docs/AGENT_WATCH_LOG.md`
+  - modified: `docs/page-specs/arena-page.md`
+  - modified: `docs/page-specs/lab-page.md`
+  - modified: `docs/page-specs/terminal-page.md`
+  - modified: `src/components/agent/StrategyVariantWorkbench.svelte`
+  - modified: `src/lib/stores/agentVariantStore.ts`
+  - modified: `src/routes/agent/+page.svelte`
+  - modified: `src/routes/arena/+page.svelte`
+  - untracked: `src/lib/engine/strategyLabRuntime.ts`
+- Status: DONE
+
+## [2026-03-19 00:56:00 +0900] START W-20260319-0056-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- Base `origin/main`: `0c1411f6dd87ad502d54a14bb63b9d5c95ced1b9`
+- Working tree:
+  - dirty before start: current strategy-lab runtime slice remains uncommitted in the same owned files
+- Scope (planned):
+  - turn proof gating from passive messaging into active Arena route gating
+  - block Arena lobby and draft access until the current build reaches a proof-ready state
+  - keep changes limited to Arena route behavior and any directly required doc/log updates
+- Overlap check (before work):
+  - this slice continues the same owned files from W-20260319-0022-agentflow-codex and W-20260319-0034-agentflow-codex
+  - no new overlap detected outside `src/routes/arena/+page.svelte` and `docs/AGENT_WATCH_LOG.md`
+- Startup validation:
+  - `git status --short --branch`: dirty in current owned files only
+  - `npm run safe:status`: PASS
+  - `npm run safe:sync`: BLOCKED by existing uncommitted worktree state on the current branch
+- Status: IN_PROGRESS
+
+## [2026-03-19 00:58:40 +0900] FINISH W-20260319-0056-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- What changed:
+  - turned `journeyProofGateStatus` into an active Arena route gate in `src/routes/arena/+page.svelte`
+  - added a blocked Arena state that prevents Lobby and Draft access until the build reaches `ready`
+  - added fallback training CTAs from Arena back to `Terminal` and `Agent HQ`
+  - guarded `onSquadDeploy()` so proof-incomplete builds cannot start analysis through event-level entry
+  - updated `docs/page-specs/arena-page.md` to document Arena as a proof-only validation surface
+- Validation:
+  - `npm run docs:check`: PASS
+  - `npm run check`: PASS (`0 errors, 47 pre-existing warnings`)
+  - `npm run build`: PASS
+  - `npm run ctx:compact`: PASS
+  - `npm run ctx:check -- --strict`: PASS
+- Commit / Push:
+  - not requested
+  - no commit
+  - no push
+- Final working tree status:
+  - modified: `docs/AGENT_WATCH_LOG.md`
+  - modified: `docs/page-specs/arena-page.md`
+  - modified: `docs/page-specs/lab-page.md`
+  - modified: `docs/page-specs/terminal-page.md`
+  - modified: `src/components/agent/StrategyVariantWorkbench.svelte`
+  - modified: `src/lib/stores/agentVariantStore.ts`
+  - modified: `src/routes/agent/+page.svelte`
+  - modified: `src/routes/arena/+page.svelte`
+  - untracked: `src/lib/engine/strategyLabRuntime.ts`
+- Status: DONE
+
+## [2026-03-19 00:34:00 +0900] START W-20260319-0034-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- Base `origin/main`: `0c1411f6dd87ad502d54a14bb63b9d5c95ced1b9`
+- Working tree:
+  - dirty before start: prior task files plus `docs/AGENT_WATCH_LOG.md`
+- Scope (planned):
+  - continue the strategy-lab runtime work by making recommendations executable
+  - connect proof gating to Agent HQ and Arena progression messaging
+  - re-run validation gates on the current branch state
+- Overlap check (before work):
+  - this slice continues the same owned files from W-20260319-0022-agentflow-codex
+  - no new overlap detected outside the current strategy-lab/runtime files
+- Startup validation:
+  - `npm run check`: PASS (`0 errors, 47 pre-existing warnings`)
+  - `npm run build`: PASS
+- Status: IN_PROGRESS
+
+## [2026-03-19 00:22:00 +0900] START W-20260319-0022-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- Base `origin/main`: `0c1411f6dd87ad502d54a14bb63b9d5c95ced1b9`
+- Working tree:
+  - dirty before start: `docs/AGENT_WATCH_LOG.md`
+- Scope (planned):
+  - strengthen the internal trading-agent lab behavior rather than only reshaping the visible UI
+  - reuse existing variant/backtest/simulation structures and upgrade them with more explicit agent-role, risk, and recommendation logic
+  - wire the stronger lab runtime into the current Mission/Terminal path with minimal route churn
+- Overlap check (before work):
+  - existing dirty file is the watch log from prior analysis work
+  - likely owned implementation files for this slice: `src/lib/stores/agentVariantStore.ts`, `src/components/agent/StrategyVariantWorkbench.svelte`, `src/routes/terminal/+page.svelte`, and any directly supporting types/helpers
+- Startup validation:
+  - `git status --short --branch`: dirty only in `docs/AGENT_WATCH_LOG.md`
+  - `npm run safe:status`: PASS
+- Status: IN_PROGRESS
+
+## [2026-03-19 00:33:23 +0900] FINISH W-20260319-0022-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- What changed:
+  - added `src/lib/engine/strategyLabRuntime.ts` as the structured lab runtime for deterministic backtest/simulation outputs
+  - upgraded `src/lib/stores/agentVariantStore.ts` to persist role-based run reports, blockers, strengths, suggestions, readiness, and verdicts
+  - upgraded `src/components/agent/StrategyVariantWorkbench.svelte` to expose internal role checks, next actions, and tweak recommendations instead of only flat metrics
+  - updated `docs/page-specs/terminal-page.md` and `docs/page-specs/lab-page.md` to reflect the stronger variant-lab runtime contract
+- Validation:
+  - `npm run safe:sync`: PASS
+  - `npm run docs:check`: PASS
+  - `npm run check`: PASS (`0 errors, 47 pre-existing warnings`)
+  - `npm run build`: PASS
+  - `npm run ctx:check -- --strict`: FAIL after retry (`brief next step missing` in generated branch brief)
+- Commit / Push:
+  - not requested
+  - no commit
+  - no push
+- Final working tree status:
+  - modified: `docs/AGENT_WATCH_LOG.md`
+  - modified: `docs/page-specs/lab-page.md`
+  - modified: `docs/page-specs/terminal-page.md`
+  - modified: `src/components/agent/StrategyVariantWorkbench.svelte`
+  - modified: `src/lib/stores/agentVariantStore.ts`
+  - untracked: `src/lib/engine/strategyLabRuntime.ts`
+- Status: DONE
+
+## [2026-03-19 00:48:56 +0900] FINISH W-20260319-0034-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- What changed:
+  - added executable strategy adjustments in `agentVariantStore` (`applyAdjustment`, `applyTopAdjustment`)
+  - added derived proof gating state so the current live or best build can drive progression messaging
+  - updated `StrategyVariantWorkbench` so suggested fixes can be applied directly or cloned into a fresh variant
+  - updated `Agent HQ` and `Arena` routes to read the new proof gate and use it in next-step messaging
+- Validation:
+  - `npm run check`: PASS (`0 errors, 47 pre-existing warnings`)
+  - `npm run build`: PASS
+- Commit / Push:
+  - not requested
+  - no commit
+  - no push
+- Final working tree status:
+  - modified: `docs/AGENT_WATCH_LOG.md`
+  - modified: `docs/page-specs/lab-page.md`
+  - modified: `docs/page-specs/terminal-page.md`
+  - modified: `src/components/agent/StrategyVariantWorkbench.svelte`
+  - modified: `src/lib/stores/agentVariantStore.ts`
+  - modified: `src/routes/agent/+page.svelte`
+  - modified: `src/routes/arena/+page.svelte`
+  - untracked: `src/lib/engine/strategyLabRuntime.ts`
+- Status: DONE
+
+## [2026-03-18 23:53:59 +0900] START W-20260318-2351-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- Base `origin/main`: `0c1411f6dd87ad502d54a14bb63b9d5c95ced1b9`
+- Working tree: clean
+- Scope (planned):
+  - inspect external agent/trading references and compare their UX/product patterns
+  - judge the Steam-ready IA, core loop, and monetization direction for the current repo
+  - keep edits limited to canonical docs only if the analysis proves a concrete authority gap
+- Overlap check (before work):
+  - no owned product files claimed yet
+  - current file ownership limited to `docs/AGENT_WATCH_LOG.md` for startup logging
+- Startup validation:
+  - `npm run safe:status`: PASS
+  - `npm run safe:sync`: PASS (`npm run check` passed during sync with existing warnings only)
+- Status: IN_PROGRESS
+
+## [2026-03-19 00:04:24 +0900] FINISH W-20260318-2351-agentflow-codex
+- Workspace: /Users/ej/Downloads/프로젝트/create-agent-flow-standalone-20260318
+- Branch: codex/journey-gates-20260317
+- What changed:
+  - compared current Steam-first canon against external agent/trading references
+  - identified the product direction to keep: lab-first, proof-driven, strategy-game framing with market theme
+  - identified the product direction to avoid: raw operator dashboard, wallet-first onboarding, platform sprawl, early execution exposure
+  - confirmed an authority gap between the new canon and legacy Terminal/Lab page contracts
+- Validation:
+  - `npm run safe:status`: PASS
+  - `npm run safe:sync`: PASS
+  - `npm run check`: PASS during `safe:sync` (`0 errors, 47 warnings`)
+- Commit / Push:
+  - not requested
+  - no push performed
+- Final working tree status:
+  - dirty: `docs/AGENT_WATCH_LOG.md`
+- Status: DONE
+
 ## [2026-03-10 20:33:42 +0900] FINISH chart-mount-state-split-20260310 (frontend)
 - Workspace: /Users/ej/Downloads/maxidoge-clones/frontend
 - Branch: codex/terminal-uiux-gtm-wip

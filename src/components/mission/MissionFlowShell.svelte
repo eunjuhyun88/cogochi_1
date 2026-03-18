@@ -61,30 +61,31 @@
 
 <style>
   .mission-flow-shell {
-    position: relative;
+    position: sticky;
+    top: 0;
     z-index: 12;
     display: grid;
-    gap: 10px;
-    padding: 14px 18px 12px;
+    gap: 8px;
+    padding: 10px 14px;
     border-bottom: 1px solid rgba(232, 150, 125, 0.14);
     background:
-      linear-gradient(180deg, rgba(9, 14, 23, 0.92), rgba(10, 16, 24, 0.82)),
+      linear-gradient(180deg, rgba(9, 14, 23, 0.96), rgba(10, 16, 24, 0.88)),
       radial-gradient(circle at top right, rgba(173, 202, 124, 0.12), transparent 34%);
     backdrop-filter: blur(16px);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
   }
 
   .mission-flow-shell__copy {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px;
+    gap: 10px;
     align-items: end;
   }
 
   .mission-flow-shell__heading {
     display: grid;
-    gap: 4px;
-    max-width: 42rem;
+    gap: 3px;
+    max-width: 38rem;
   }
 
   .mission-flow-shell__eyebrow {
@@ -99,7 +100,7 @@
   h1 {
     margin: 0;
     font-family: var(--sc-font-display, 'Bebas Neue', sans-serif);
-    font-size: clamp(1.3rem, 1.8vw, 1.72rem);
+    font-size: clamp(1.18rem, 1.45vw, 1.52rem);
     line-height: 0.92;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -109,22 +110,22 @@
   p {
     margin: 0;
     font-family: var(--sc-font-body, 'Space Grotesk', sans-serif);
-    font-size: 0.96rem;
-    line-height: 1.45;
+    font-size: 0.88rem;
+    line-height: 1.38;
     color: rgba(240, 237, 228, 0.74);
   }
 
   .mission-flow-shell__metrics {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     justify-content: flex-end;
   }
 
   .mission-flow-shell__metric {
-    min-width: 100px;
-    padding: 8px 10px;
-    border-radius: 12px;
+    min-width: 90px;
+    padding: 6px 8px;
+    border-radius: 10px;
     border: 1px solid rgba(173, 202, 124, 0.18);
     background: rgba(9, 14, 22, 0.46);
     display: grid;
@@ -141,19 +142,19 @@
 
   .mission-flow-shell__metric strong {
     font-family: var(--sc-font-body, 'Space Grotesk', sans-serif);
-    font-size: 1rem;
+    font-size: 0.92rem;
     color: rgba(248, 243, 232, 0.96);
   }
 
   .mission-flow-shell__steps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .mission-flow-shell__step {
-    padding: 10px 12px;
-    border-radius: 14px;
+    padding: 8px 10px;
+    border-radius: 12px;
     border: 1px solid rgba(240, 237, 228, 0.08);
     background: rgba(9, 14, 22, 0.36);
     color: inherit;
@@ -189,15 +190,15 @@
 
   .mission-flow-shell__label {
     font-family: var(--sc-font-body, 'Space Grotesk', sans-serif);
-    font-size: 0.98rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: rgba(248, 243, 232, 0.98);
   }
 
   @media (max-width: 768px) {
     .mission-flow-shell {
-      gap: 10px;
-      padding: 12px 14px 10px;
+      gap: 8px;
+      padding: 10px 12px 8px;
     }
 
     .mission-flow-shell__copy {
@@ -212,11 +213,11 @@
     }
 
     .mission-flow-shell__steps {
-      gap: 8px;
+      gap: 6px;
     }
 
     .mission-flow-shell__step {
-      padding: 10px;
+      padding: 8px;
     }
   }
 </style>

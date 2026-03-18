@@ -201,7 +201,11 @@
   }
   #main-content {
     flex: 1;
-    overflow: hidden;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
     position: relative;
   }
 
@@ -217,11 +221,6 @@
     #app {
       padding-top: var(--sc-header-h-mobile, 40px);
       padding-bottom: calc(var(--sc-mobile-nav-h, 64px) + env(safe-area-inset-bottom, 0px));
-    }
-    #main-content {
-      overflow: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior-y: contain;
     }
     #main-content.terminal-route {
       overflow: hidden;

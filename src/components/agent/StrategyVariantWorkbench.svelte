@@ -26,12 +26,20 @@
   $: liveResult = liveVariant?.latestResult ?? null;
   $: activeDelta = activeResult?.deltaVsAnchor ?? 0;
   $: deltaTone = activeDelta > 0 ? 'up' : activeDelta < 0 ? 'down' : 'flat';
+  $: verdictTone = activeResult?.verdict ?? 'iterate';
   $: activeStatus =
     liveVariant && activeVariant && liveVariant.id === activeVariant.id
       ? 'Live'
       : activeVariant?.id === variants[0]?.id
         ? 'Baseline'
         : 'Candidate';
+
+  const ROLE_LABELS = {
+    marketAnalyst: 'Market',
+    researchLead: 'Research',
+    riskManager: 'Risk',
+    executionChief: 'Execution',
+  } as const;
 
   const DOCTRINE_OPTIONS: AgentDoctrineId[] = ['balanced', 'aggressive', 'defensive'];
 
@@ -42,6 +50,15 @@
 
   function formatPercent(value: number): string {
     return `${value.toFixed(1)}%`;
+  }
+
+  function formatVerdict(value: string | undefined): string {
+    if (value === 'promote') return 'Promote';
+    if (value === 'hold') return 'Hold';
+    if (value === 'support') return 'Support';
+    if (value === 'watch') return 'Watch';
+    if (value === 'block') return 'Blocked';
+    return 'Iterate';
   }
 </script>
 
@@ -56,6 +73,14 @@
     <div class="head-actions">
       <button class="secondary-btn" type="button" onclick={() => agentVariantStore.createVariantFromActive()}>
         Clone
+      </button>
+      <button
+        class="secondary-btn"
+        type="button"
+        disabled={!activeResult?.adjustments?.length}
+        onclick={() => agentVariantStore.applyTopAdjustment({ clone: true })}
+      >
+        Clone Top Fix
       </button>
       <button class="primary-btn" type="button" onclick={() => agentVariantStore.runVariant('backtest')}>
         Backtest
@@ -80,6 +105,11 @@
           <span>Win {formatPercent(activeResult.winRate)}</span>
           <span>PnL {formatSigned(activeResult.pnl, '%')}</span>
         </div>
+        <div class="metric-inline metric-inline-wide">
+          <span>Readiness {activeResult.readinessScore}</span>
+          <span>Risk {activeResult.riskClearance}</span>
+          <span>Verdict {formatVerdict(activeResult.verdict)}</span>
+        </div>
       {:else}
         <div class="metric-inline">
           <span>No result yet</span>
@@ -90,10 +120,10 @@
 
     <article class="summary-card delta-card" data-tone={deltaTone}>
       <span class="summary-label">Change vs live</span>
-      <strong>{formatSigned(activeDelta)}</strong>
+      <strong>{formatSigned(activeDelta)} · {formatVerdict(activeResult?.verdict)}</strong>
       <p>
         {#if activeResult}
-          {activeResult.note}
+          {activeResult.summary}
         {:else}
           Run this build once to compare it with live.
         {/if}
@@ -108,6 +138,11 @@
           <span>Edge {liveResult.edgeScore}</span>
           <span>Consistency {liveResult.consistency}</span>
           <span>DD {formatSigned(liveResult.maxDrawdown, '%')}</span>
+        </div>
+        <div class="metric-inline metric-inline-wide">
+          <span>Readiness {liveResult.readinessScore}</span>
+          <span>Risk {liveResult.riskClearance}</span>
+          <span>Verdict {formatVerdict(liveResult.verdict)}</span>
         </div>
       {:else}
         <div class="metric-inline">
@@ -184,6 +219,103 @@
     </div>
   </div>
 
+  {#if activeResult}
+    <div class="analysis-grid">
+      <article class="analysis-card" data-tone={verdictTone}>
+        <div class="analysis-head">
+          <span class="summary-label">Run Brief</span>
+          <strong>{activeResult.note}</strong>
+        </div>
+        <p>{activeResult.nextAction}</p>
+        <div class="analysis-pill-row">
+          <span class="analysis-pill">Regime {activeResult.regimeFit}</span>
+          <span class="analysis-pill">Risk {activeResult.riskClearance}</span>
+          <span class="analysis-pill">Ready {activeResult.readinessScore}</span>
+        </div>
+      </article>
+
+      <article class="analysis-card">
+        <div class="analysis-head">
+          <span class="summary-label">Role Stack</span>
+          <strong>Internal agent checks</strong>
+        </div>
+        <div class="role-grid">
+          {#each activeResult.roleAssessments as role}
+            <div class="role-card" data-tone={role.verdict}>
+              <div class="role-topline">
+                <strong>{ROLE_LABELS[role.role]}</strong>
+                <span>{formatVerdict(role.verdict)}</span>
+              </div>
+              <div class="metric-inline metric-inline-wide">
+                <span>Score {role.score}</span>
+                <span>Conf {role.confidence}</span>
+              </div>
+              <p>{role.rationale[0]}</p>
+            </div>
+          {/each}
+        </div>
+      </article>
+
+      <article class="analysis-card">
+        <div class="analysis-head">
+          <span class="summary-label">What Worked</span>
+          <strong>Keep these strengths</strong>
+        </div>
+        <div class="list-grid">
+          {#each activeResult.strengths as item}
+            <div class="list-row">
+              <span class="list-dot list-dot-good"></span>
+              <p>{item}</p>
+            </div>
+          {/each}
+          {#if activeResult.strengths.length === 0}
+            <div class="list-row">
+              <span class="list-dot"></span>
+              <p>Run another pass to surface stable strengths.</p>
+            </div>
+          {/if}
+        </div>
+      </article>
+
+      <article class="analysis-card">
+        <div class="analysis-head">
+          <span class="summary-label">Fix Next</span>
+          <strong>Blockers and tweaks</strong>
+        </div>
+        <div class="list-grid">
+          {#each activeResult.blockers as item}
+            <div class="list-row">
+              <span class="list-dot list-dot-bad"></span>
+              <p>{item}</p>
+            </div>
+          {/each}
+          {#each activeResult.adjustments as item}
+            <div class="list-row">
+              <span class="list-dot list-dot-warn"></span>
+              <div class="suggestion-row">
+                <p><strong>{item.field}</strong> -> {item.value} · {item.expectedImpact}</p>
+                <div class="suggestion-actions">
+                  <button class="mini-btn" type="button" onclick={() => agentVariantStore.applyAdjustment(item)}>
+                    Apply
+                  </button>
+                  <button class="mini-btn mini-btn-ghost" type="button" onclick={() => agentVariantStore.applyAdjustment(item, { clone: true })}>
+                    Clone + Apply
+                  </button>
+                </div>
+              </div>
+            </div>
+          {/each}
+          {#if activeResult.blockers.length === 0 && activeResult.adjustments.length === 0}
+            <div class="list-row">
+              <span class="list-dot list-dot-good"></span>
+              <p>No major blockers. This build is ready for a proof run.</p>
+            </div>
+          {/if}
+        </div>
+      </article>
+    </div>
+  {/if}
+
   <div class="variant-list">
     {#each variants as variant}
       <button
@@ -214,7 +346,7 @@
           {#if variant.latestResult}
             <span>Edge {variant.latestResult.edgeScore}</span>
             <span>Win {formatPercent(variant.latestResult.winRate)}</span>
-            <span>Delta {formatSigned(variant.latestResult.deltaVsAnchor)}</span>
+            <span>{formatVerdict(variant.latestResult.verdict)} · {formatSigned(variant.latestResult.deltaVsAnchor)}</span>
           {:else}
             <span>Ready to test</span>
             <span>0 runs</span>
@@ -241,7 +373,18 @@
   .variant-head,
   .variant-metrics,
   .badge-row,
-  .metric-inline {
+  .metric-inline,
+  .analysis-grid,
+  .analysis-card,
+  .analysis-head,
+  .analysis-pill-row,
+  .role-grid,
+  .role-card,
+  .role-topline,
+  .list-grid,
+  .list-row,
+  .suggestion-row,
+  .suggestion-actions {
     display: grid;
     gap: 12px;
   }
@@ -312,6 +455,7 @@
   .primary-btn,
   .secondary-btn,
   .ghost-btn,
+  .mini-btn,
   .chip-btn,
   .variant-row {
     cursor: pointer;
@@ -319,7 +463,8 @@
 
   .primary-btn,
   .secondary-btn,
-  .ghost-btn {
+  .ghost-btn,
+  .mini-btn {
     min-height: 40px;
     padding: 0 14px;
     border-radius: 12px;
@@ -344,6 +489,19 @@
   .ghost-btn {
     border: none;
     background: transparent;
+    color: var(--sc-text-2);
+  }
+
+  .mini-btn {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgba(173, 202, 124, 0.18);
+    background: rgba(10, 16, 26, 0.9);
+    color: var(--sc-text-0);
+    font-size: 0.84rem;
+  }
+
+  .mini-btn-ghost {
     color: var(--sc-text-2);
   }
 
@@ -383,6 +541,10 @@
     background: rgba(12, 18, 28, 0.84);
     font-family: var(--sc-font-mono);
     font-size: 0.82rem;
+  }
+
+  .metric-inline-wide {
+    grid-template-columns: repeat(3, minmax(0, max-content));
   }
 
   .control-grid {
@@ -433,6 +595,127 @@
     background:
       linear-gradient(135deg, rgba(173, 202, 124, 0.12), transparent 60%),
       rgba(8, 14, 24, 0.86);
+  }
+
+  .analysis-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analysis-card {
+    padding: 14px;
+    border-radius: 18px;
+    border: 1px solid rgba(173, 202, 124, 0.12);
+    background: rgba(8, 14, 24, 0.78);
+    align-content: start;
+  }
+
+  .analysis-card[data-tone='promote'] {
+    border-color: rgba(173, 202, 124, 0.28);
+  }
+
+  .analysis-card[data-tone='block'] {
+    border-color: rgba(255, 142, 105, 0.28);
+  }
+
+  .analysis-card p,
+  .role-card p,
+  .list-row p {
+    margin: 0;
+    color: var(--sc-text-1);
+    line-height: 1.45;
+    font-size: 0.94rem;
+  }
+
+  .analysis-pill-row {
+    grid-template-columns: repeat(3, minmax(0, max-content));
+    gap: 8px;
+  }
+
+  .analysis-pill {
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(173, 202, 124, 0.12);
+    background: rgba(12, 18, 28, 0.84);
+    font-family: var(--sc-font-mono);
+    font-size: 0.82rem;
+    color: var(--sc-text-1);
+  }
+
+  .role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .role-card {
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid rgba(173, 202, 124, 0.1);
+    background: rgba(10, 16, 26, 0.82);
+  }
+
+  .role-card[data-tone='support'] {
+    border-color: rgba(173, 202, 124, 0.24);
+  }
+
+  .role-card[data-tone='block'] {
+    border-color: rgba(255, 142, 105, 0.22);
+  }
+
+  .role-topline {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .role-topline span {
+    min-height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(173, 202, 124, 0.12);
+    background: rgba(12, 18, 28, 0.84);
+    font-family: var(--sc-font-mono);
+    font-size: 0.76rem;
+    color: var(--sc-text-2);
+  }
+
+  .list-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+  }
+
+  .suggestion-row {
+    gap: 8px;
+  }
+
+  .suggestion-actions {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 8px;
+  }
+
+  .list-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    margin-top: 4px;
+    background: rgba(173, 202, 124, 0.24);
+  }
+
+  .list-dot-good {
+    background: rgba(173, 202, 124, 0.8);
+  }
+
+  .list-dot-warn {
+    background: rgba(242, 209, 147, 0.8);
+  }
+
+  .list-dot-bad {
+    background: rgba(255, 142, 105, 0.8);
   }
 
   .variant-copy {
@@ -493,7 +776,7 @@
 
   .compact .head-actions {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     justify-content: stretch;
     gap: 8px;
   }
@@ -511,6 +794,11 @@
     border: 1px solid rgba(173, 202, 124, 0.12);
     background: rgba(10, 16, 26, 0.9);
     color: var(--sc-text-1);
+  }
+
+  .compact .mini-btn {
+    min-height: 30px;
+    padding: 0 9px;
   }
 
   .compact .summary-grid {
@@ -555,12 +843,37 @@
     gap: 10px;
   }
 
+  .compact .analysis-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .compact .analysis-card,
+  .compact .role-card {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .compact .analysis-pill-row,
+  .compact .role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .compact .variant-row {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
     min-height: 96px;
     padding: 12px;
     gap: 8px;
+  }
+
+  @media (max-width: 980px) {
+    .summary-grid,
+    .control-grid,
+    .analysis-grid,
+    .role-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .compact .variant-copy {

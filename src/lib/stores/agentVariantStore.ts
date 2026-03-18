@@ -6,26 +6,18 @@ import type {
   AgentModelSource,
 } from '$lib/stores/agentJourneyStore';
 import { agentJourneyStore } from '$lib/stores/agentJourneyStore';
+import {
+  buildStrategyRunResult,
+  type StrategyAdjustmentSuggestion,
+  type StrategyRiskProfile,
+  type StrategyRoleAssessment,
+  type StrategyRunResult,
+  type StrategyRunType,
+  type StrategySignalProfile,
+  type StrategyTimeframeProfile,
+} from '$lib/engine/strategyLabRuntime';
 import { STORAGE_KEYS } from '$lib/stores/storageKeys';
 import { autoSave, loadFromStorage } from '$lib/utils/storage';
-
-export type StrategyRiskProfile = 'guarded' | 'balanced' | 'bold';
-export type StrategyTimeframeProfile = 'scalp' | 'swing' | 'position';
-export type StrategySignalProfile = 'priceAction' | 'orderFlow' | 'fundingBias' | 'memoryRecall';
-export type StrategyRunType = 'backtest' | 'simulation';
-
-export interface StrategyRunResult {
-  id: string;
-  type: StrategyRunType;
-  edgeScore: number;
-  winRate: number;
-  pnl: number;
-  maxDrawdown: number;
-  consistency: number;
-  deltaVsAnchor: number;
-  note: string;
-  createdAt: number;
-}
 
 export interface StrategyVariant {
   id: string;
@@ -49,6 +41,13 @@ export interface StrategyVariantCollection {
   activeVariantId: string | null;
   promotedVariantId: string | null;
   variants: StrategyVariant[];
+}
+
+export interface JourneyProofGateStatus {
+  phase: 'setup' | 'train' | 'iterate' | 'ready';
+  label: string;
+  detail: string;
+  nextAction: string;
 }
 
 interface StrategyVariantState {
@@ -87,15 +86,6 @@ export const STRATEGY_SIGNAL_OPTIONS: Array<{
   { id: 'fundingBias', label: 'Funding Bias', detail: 'Risk context and crowd positioning first.' },
   { id: 'memoryRecall', label: 'Memory Recall', detail: 'Pattern carry-over and recall first.' },
 ];
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function round(value: number, digits = 1): number {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
 
 function safeRecord<T extends Record<string, unknown>>(value: unknown): value is T {
   return typeof value === 'object' && value !== null;
@@ -161,6 +151,47 @@ function normalizeResult(input: unknown): StrategyRunResult | null {
   if (!safeRecord<Record<string, unknown>>(input)) return null;
   if (input.type !== 'backtest' && input.type !== 'simulation') return null;
 
+  const normalizeRoleAssessment = (entry: unknown): StrategyRoleAssessment | null => {
+    if (!safeRecord<Record<string, unknown>>(entry)) return null;
+    if (
+      entry.role !== 'marketAnalyst' &&
+      entry.role !== 'researchLead' &&
+      entry.role !== 'riskManager' &&
+      entry.role !== 'executionChief'
+    ) {
+      return null;
+    }
+    if (entry.verdict !== 'support' && entry.verdict !== 'watch' && entry.verdict !== 'block') return null;
+
+    return {
+      role: entry.role,
+      score: Number.isFinite(entry.score) ? Number(entry.score) : 0,
+      confidence: Number.isFinite(entry.confidence) ? Number(entry.confidence) : 0,
+      verdict: entry.verdict,
+      rationale: Array.isArray(entry.rationale) ? entry.rationale.filter((item): item is string => typeof item === 'string').slice(0, 3) : [],
+    };
+  };
+
+  const normalizeAdjustment = (entry: unknown): StrategyAdjustmentSuggestion | null => {
+    if (!safeRecord<Record<string, unknown>>(entry)) return null;
+    if (
+      entry.field !== 'doctrineId' &&
+      entry.field !== 'modelSource' &&
+      entry.field !== 'riskProfile' &&
+      entry.field !== 'timeframeProfile' &&
+      entry.field !== 'signalProfile'
+    ) {
+      return null;
+    }
+
+    return {
+      field: entry.field,
+      value: typeof entry.value === 'string' ? entry.value : '',
+      reason: typeof entry.reason === 'string' ? entry.reason : '',
+      expectedImpact: typeof entry.expectedImpact === 'string' ? entry.expectedImpact : '',
+    };
+  };
+
   return {
     id: typeof input.id === 'string' ? input.id : buildVariantId(),
     type: input.type,
@@ -172,6 +203,29 @@ function normalizeResult(input: unknown): StrategyRunResult | null {
     deltaVsAnchor: Number.isFinite(input.deltaVsAnchor) ? Number(input.deltaVsAnchor) : 0,
     note: typeof input.note === 'string' ? input.note : '',
     createdAt: Number.isFinite(input.createdAt) ? Number(input.createdAt) : Date.now(),
+    verdict:
+      input.verdict === 'promote' || input.verdict === 'hold' || input.verdict === 'block'
+        ? input.verdict
+        : 'iterate',
+    summary: typeof input.summary === 'string' ? input.summary : '',
+    nextAction: typeof input.nextAction === 'string' ? input.nextAction : '',
+    readinessScore: Number.isFinite(input.readinessScore) ? Number(input.readinessScore) : 0,
+    riskClearance: Number.isFinite(input.riskClearance) ? Number(input.riskClearance) : 0,
+    regimeFit: Number.isFinite(input.regimeFit) ? Number(input.regimeFit) : 0,
+    blockers: Array.isArray(input.blockers) ? input.blockers.filter((item): item is string => typeof item === 'string').slice(0, 3) : [],
+    strengths: Array.isArray(input.strengths) ? input.strengths.filter((item): item is string => typeof item === 'string').slice(0, 3) : [],
+    adjustments: Array.isArray(input.adjustments)
+      ? input.adjustments
+          .map((entry) => normalizeAdjustment(entry))
+          .filter((entry): entry is StrategyAdjustmentSuggestion => Boolean(entry))
+          .slice(0, 3)
+      : [],
+    roleAssessments: Array.isArray(input.roleAssessments)
+      ? input.roleAssessments
+          .map((entry) => normalizeRoleAssessment(entry))
+          .filter((entry): entry is StrategyRoleAssessment => Boolean(entry))
+          .slice(0, 4)
+      : [],
   };
 }
 
@@ -292,195 +346,6 @@ function upsertCollection(state: StrategyVariantState, journey: AgentJourneyStat
   };
 }
 
-function hashString(input: string): number {
-  let hash = 0;
-  for (let index = 0; index < input.length; index += 1) {
-    hash = (hash << 5) - hash + input.charCodeAt(index);
-    hash |= 0;
-  }
-  return Math.abs(hash);
-}
-
-function collectBonuses(variant: StrategyVariant, runType: StrategyRunType) {
-  let edge = 0;
-  let pnl = 0;
-  let consistency = 0;
-  let drawdown = 0;
-  const positives: string[] = [];
-  const risks: string[] = [];
-
-  if (variant.growthFocus === 'signalHunter') {
-    edge += 4;
-    pnl += 3;
-    positives.push('direction calls');
-    if (variant.timeframeProfile === 'scalp') {
-      edge += 5;
-      pnl += 3;
-      positives.push('fast windows');
-    }
-    if (variant.riskProfile === 'bold') {
-      edge += 2;
-      pnl += 4;
-      risks.push('wide swings');
-    }
-  } else if (variant.growthFocus === 'riskKeeper') {
-    edge += 2;
-    consistency += 6;
-    drawdown -= 5;
-    positives.push('downside control');
-    if (variant.riskProfile === 'guarded') {
-      consistency += 4;
-      drawdown -= 4;
-      positives.push('survival bias');
-    }
-    if (variant.timeframeProfile === 'position') {
-      consistency += 3;
-      positives.push('longer holds');
-    }
-  } else {
-    edge += 3;
-    consistency += 4;
-    positives.push('pattern recall');
-    if (variant.signalProfile === 'memoryRecall') {
-      edge += 4;
-      consistency += 3;
-      positives.push('memory reuse');
-    }
-    if (variant.timeframeProfile === 'swing') {
-      edge += 2;
-      consistency += 2;
-      positives.push('cleaner confirmation');
-    }
-  }
-
-  if (variant.doctrineId === 'aggressive') {
-    pnl += 6;
-    drawdown += 6;
-    consistency -= 4;
-    positives.push('aggressive entries');
-    risks.push('drawdown');
-  } else if (variant.doctrineId === 'defensive') {
-    pnl -= 1;
-    drawdown -= 6;
-    consistency += 5;
-    positives.push('defensive timing');
-  } else {
-    edge += 2;
-    consistency += 2;
-    positives.push('balanced posture');
-  }
-
-  if (variant.riskProfile === 'guarded') {
-    consistency += 4;
-    drawdown -= 5;
-  } else if (variant.riskProfile === 'bold') {
-    pnl += 5;
-    drawdown += 5;
-  } else {
-    edge += 1;
-    consistency += 1;
-  }
-
-  if (variant.timeframeProfile === 'scalp') {
-    pnl += 3;
-    consistency -= 3;
-  } else if (variant.timeframeProfile === 'position') {
-    pnl += 1;
-    consistency += 4;
-  } else {
-    edge += 2;
-    consistency += 2;
-  }
-
-  if (variant.signalProfile === 'priceAction') {
-    edge += 4;
-    positives.push('clean structure');
-  } else if (variant.signalProfile === 'orderFlow') {
-    edge += 5;
-    pnl += 2;
-    positives.push('flow conviction');
-  } else if (variant.signalProfile === 'fundingBias') {
-    consistency += 3;
-    drawdown -= 2;
-    positives.push('context filters');
-  } else {
-    edge += 2;
-    consistency += 4;
-    positives.push('memory anchors');
-  }
-
-  if (variant.modelSource === 'hootVerified') {
-    edge += 3;
-    consistency += 4;
-    positives.push('verified brain');
-  } else if (variant.modelSource === 'custom') {
-    edge += 4;
-    pnl += 2;
-    consistency -= 2;
-    positives.push('custom tuning');
-    risks.push('variance');
-  } else {
-    consistency += 1;
-  }
-
-  if (runType === 'backtest') {
-    edge += 2;
-    pnl += 2;
-  } else {
-    consistency += 4;
-    drawdown -= 1;
-  }
-
-  return { edge, pnl, consistency, drawdown, positives, risks };
-}
-
-function buildRunNote(positives: string[], risks: string[], runType: StrategyRunType): string {
-  const positiveLabel = positives.slice(0, 2).join(' + ') || 'balanced setup';
-  const riskLabel = risks[0];
-  if (!riskLabel) {
-    return runType === 'backtest'
-      ? `Backtest liked ${positiveLabel}.`
-      : `Simulation stayed stable around ${positiveLabel}.`;
-  }
-  return runType === 'backtest'
-    ? `Backtest improved ${positiveLabel}, but ${riskLabel} still leaks.`
-    : `Simulation held on ${positiveLabel}, but ${riskLabel} still needs work.`;
-}
-
-function buildRunResult(
-  variant: StrategyVariant,
-  anchorVariant: StrategyVariant | null,
-  runType: StrategyRunType
-): StrategyRunResult {
-  const runIndex = variant.runCount + 1;
-  const seed = `${variant.id}:${variant.doctrineId}:${variant.riskProfile}:${variant.timeframeProfile}:${variant.signalProfile}:${runType}:${runIndex}`;
-  const hash = hashString(seed);
-  const noise = ((hash % 11) - 5) * 0.6;
-  const secondNoise = (((hash >> 3) % 9) - 4) * 0.5;
-  const { edge, pnl, consistency, drawdown, positives, risks } = collectBonuses(variant, runType);
-  const experienceBonus = Math.min(variant.runCount * 0.7, 4);
-  const edgeScore = clamp(round(50 + edge + experienceBonus + noise, 1), 32, 94);
-  const winRate = clamp(round(42 + edge * 1.1 + consistency * 0.55 + secondNoise, 1), 30, 88);
-  const pnlResult = round((edgeScore - 50) * 0.92 + pnl + secondNoise, 1);
-  const maxDrawdown = -round(clamp(9 + (70 - edgeScore) * 0.18 + drawdown - consistency * 0.1, 3, 26), 1);
-  const consistencyScore = clamp(round(46 + consistency + experienceBonus * 0.5 - noise, 1), 28, 95);
-  const anchorScore = anchorVariant?.latestResult?.edgeScore ?? edgeScore;
-  const deltaVsAnchor = round(edgeScore - anchorScore, 1);
-
-  return {
-    id: buildVariantId(),
-    type: runType,
-    edgeScore,
-    winRate,
-    pnl: pnlResult,
-    maxDrawdown,
-    consistency: consistencyScore,
-    deltaVsAnchor,
-    note: buildRunNote(positives, risks, runType),
-    createdAt: Date.now(),
-  };
-}
-
 function withVariantUpdated(
   collection: StrategyVariantCollection,
   variantId: string,
@@ -490,6 +355,51 @@ function withVariantUpdated(
     ...collection,
     variants: collection.variants.map((variant) => (variant.id === variantId ? updater(variant) : variant)),
   };
+}
+
+function toVariantPatch(
+  adjustment: StrategyAdjustmentSuggestion
+): Partial<Pick<StrategyVariant, 'doctrineId' | 'modelSource' | 'riskProfile' | 'timeframeProfile' | 'signalProfile'>> {
+  if (adjustment.field === 'doctrineId') {
+    if (adjustment.value === 'aggressive' || adjustment.value === 'defensive' || adjustment.value === 'balanced') {
+      return { doctrineId: adjustment.value };
+    }
+    return {};
+  }
+
+  if (adjustment.field === 'modelSource') {
+    if (adjustment.value === 'openai' || adjustment.value === 'hootVerified' || adjustment.value === 'custom') {
+      return { modelSource: adjustment.value };
+    }
+    return {};
+  }
+
+  if (adjustment.field === 'riskProfile') {
+    if (adjustment.value === 'guarded' || adjustment.value === 'balanced' || adjustment.value === 'bold') {
+      return { riskProfile: adjustment.value };
+    }
+    return {};
+  }
+
+  if (adjustment.field === 'timeframeProfile') {
+    if (adjustment.value === 'scalp' || adjustment.value === 'swing' || adjustment.value === 'position') {
+      return { timeframeProfile: adjustment.value };
+    }
+    return {};
+  }
+
+  if (adjustment.field === 'signalProfile') {
+    if (
+      adjustment.value === 'priceAction' ||
+      adjustment.value === 'orderFlow' ||
+      adjustment.value === 'fundingBias' ||
+      adjustment.value === 'memoryRecall'
+    ) {
+      return { signalProfile: adjustment.value };
+    }
+  }
+
+  return {};
 }
 
 const initialState = normalizeState(loadFromStorage<StrategyVariantState | null>(STORAGE_KEY, null));
@@ -570,6 +480,59 @@ function createAgentVariantStore() {
     });
   }
 
+  function applyAdjustment(adjustment: StrategyAdjustmentSuggestion, options: { clone?: boolean } = {}) {
+    const journey = get(agentJourneyStore);
+    const patch = toVariantPatch(adjustment);
+    if (Object.keys(patch).length === 0) return;
+
+    store.update((state) => {
+      const collection = ensureCollection(state, journey);
+      const active = collection.variants.find((variant) => variant.id === collection.activeVariantId) ?? collection.variants[0];
+      const now = Date.now();
+
+      if (options.clone) {
+        const label = nextVariantLabel(collection);
+        const nextVariant: StrategyVariant = {
+          ...active,
+          ...patch,
+          id: buildVariantId(),
+          label,
+          name: `${active.name} ${label}`,
+          runCount: 0,
+          latestResult: null,
+          results: [],
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        return upsertCollection(state, journey, {
+          ...collection,
+          activeVariantId: nextVariant.id,
+          variants: [...collection.variants, nextVariant],
+        });
+      }
+
+      const nextCollection = withVariantUpdated(collection, active.id, (variant) => ({
+        ...variant,
+        ...patch,
+        latestResult: null,
+        results: [],
+        runCount: 0,
+        updatedAt: now,
+      }));
+
+      return upsertCollection(state, journey, nextCollection);
+    });
+  }
+
+  function applyTopAdjustment(options: { clone?: boolean } = { clone: true }) {
+    const collection = get(currentJourneyVariantCollection);
+    const active = collection.variants.find((variant) => variant.id === collection.activeVariantId) ?? collection.variants[0];
+    const topAdjustment = active?.latestResult?.adjustments?.[0] ?? null;
+    if (!topAdjustment) return;
+    applyAdjustment(topAdjustment, options);
+  }
+
   function runVariant(runType: StrategyRunType) {
     const journey = get(agentJourneyStore);
     store.update((state) => {
@@ -577,7 +540,7 @@ function createAgentVariantStore() {
       const active = collection.variants.find((variant) => variant.id === collection.activeVariantId) ?? collection.variants[0];
       const anchorId = collection.promotedVariantId ?? collection.variants[0]?.id ?? null;
       const anchorVariant = collection.variants.find((variant) => variant.id === anchorId) ?? null;
-      const result = buildRunResult(active, anchorVariant, runType);
+      const result = buildStrategyRunResult(active, anchorVariant, runType);
 
       const nextCollection = withVariantUpdated(collection, active.id, (variant) => ({
         ...variant,
@@ -622,6 +585,8 @@ function createAgentVariantStore() {
     updateActiveVariant,
     selectVariant,
     createVariantFromActive,
+    applyAdjustment,
+    applyTopAdjustment,
     runVariant,
     promoteVariant,
     resetCurrentCollection,
@@ -650,3 +615,63 @@ export const liveJourneyVariant = derived(currentJourneyVariantCollection, ($col
 );
 
 export const anchorJourneyVariant = liveJourneyVariant;
+
+export const journeyBestVariant = derived(currentJourneyVariantCollection, ($collection) =>
+  [...$collection.variants]
+    .sort((left, right) => {
+      const leftScore = (left.latestResult?.readinessScore ?? 0) + (left.latestResult?.edgeScore ?? 0) * 0.4;
+      const rightScore = (right.latestResult?.readinessScore ?? 0) + (right.latestResult?.edgeScore ?? 0) * 0.4;
+      return rightScore - leftScore;
+    })[0] ?? null
+);
+
+export const journeyProofGateStatus = derived(
+  [agentJourneyStore, liveJourneyVariant, activeJourneyVariant, journeyBestVariant],
+  ([$journey, $liveVariant, $activeVariant, $bestVariant]): JourneyProofGateStatus => {
+    if (!$journey.minted) {
+      return {
+        phase: 'setup',
+        label: 'Choose a lead first',
+        detail: 'Create the first lead before trying to prove anything.',
+        nextAction: 'Finish setup in Create.',
+      };
+    }
+
+    const liveResult = $liveVariant?.latestResult ?? null;
+    const bestResult = $bestVariant?.latestResult ?? null;
+
+    if (!liveResult) {
+      return {
+        phase: 'train',
+        label: 'No validated build yet',
+        detail: 'Run the first backtest or simulation before entering proof mode.',
+        nextAction: $activeVariant?.latestResult?.nextAction ?? 'Run a first validation pass in Terminal.',
+      };
+    }
+
+    if (liveResult.verdict === 'block' || liveResult.riskClearance < 56 || liveResult.readinessScore < 58) {
+      return {
+        phase: 'iterate',
+        label: 'Build needs another pass',
+        detail: liveResult.blockers[0] ?? 'The current live build does not clear the risk or readiness gate.',
+        nextAction: liveResult.nextAction,
+      };
+    }
+
+    if (liveResult.verdict === 'promote' || (liveResult.readinessScore >= 70 && liveResult.riskClearance >= 60)) {
+      return {
+        phase: 'ready',
+        label: 'Arena ready',
+        detail: liveResult.summary,
+        nextAction: 'Take the live build into Arena and collect proof.',
+      };
+    }
+
+    return {
+      phase: 'iterate',
+      label: 'Candidate is improving',
+      detail: bestResult?.summary ?? liveResult.summary,
+      nextAction: bestResult?.nextAction ?? liveResult.nextAction,
+    };
+  }
+);

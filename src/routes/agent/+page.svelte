@@ -3,6 +3,7 @@
   import { page } from '$app/stores';
   import { onMount } from 'svelte';
   import StrategyVariantWorkbench from '../../components/agent/StrategyVariantWorkbench.svelte';
+  import { journeyProofGateStatus } from '$lib/stores/agentVariantStore';
   import {
     AGENT_GROWTH_FOCUS_OPTIONS,
     JOURNEY_SHELL_OPTIONS,
@@ -88,6 +89,7 @@
   $: tier = $profileTier;
   $: wallet = $walletStore;
   $: matchState = $matchHistoryStore;
+  $: proofGate = $journeyProofGateStatus;
   $: records = matchState.records;
   $: wr = $winRate;
   $: streak = $bestStreak;
@@ -154,11 +156,13 @@
     ? 'Boot sequence'
     : !journey.terminalReady
       ? 'Training in progress'
-      : totalProofMatches === 0
+      : proofGate.phase === 'ready'
+        ? 'Arena ready'
+        : totalProofMatches === 0
         ? 'Awaiting first proof'
-        : wr >= 55
-          ? 'Release candidate'
-          : 'Tune before release';
+          : wr >= 55
+            ? 'Release candidate'
+            : 'Tune before release';
   $: nextAction = !journey.minted
     ? {
         label: 'Choose lead',
@@ -171,10 +175,10 @@
           detail: 'Finish readiness so the lead can enter proof mode.',
           href: buildTerminalLink(),
         }
-      : totalProofMatches === 0
+      : proofGate.phase === 'ready' || totalProofMatches === 0
         ? {
             label: 'Enter Arena',
-            detail: 'Get the first real proof run on the board.',
+            detail: proofGate.nextAction,
             href: buildArenaLink(),
           }
         : {

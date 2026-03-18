@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import '$lib/styles/arena-tone.css';
   import MissionFlowShell from '../../components/mission/MissionFlowShell.svelte';
+  import { journeyProofGateStatus } from '$lib/stores/agentVariantStore';
   import { agentJourneyStore, currentJourneyGrowthFocus } from '$lib/stores/agentJourneyStore';
   import { gameState } from '$lib/stores/gameState';
   import { recordAgentMatch } from '$lib/stores/agentData';
@@ -37,23 +39,28 @@
   import AgentArenaView from '../../components/arena/views/AgentArenaView.svelte';
   import MissionControlView from '../../components/arena/views/MissionControlView.svelte';
   import CardDuelView from '../../components/arena/views/CardDuelView.svelte';
+  import { buildAgentLink, buildTerminalLink } from '$lib/utils/deepLinks';
 
   let walletOk = $isWalletConnected;
   let journey = $agentJourneyStore;
   let growthFocus = $currentJourneyGrowthFocus;
+  let proofGate = $journeyProofGateStatus;
+  let proofArenaReady = proofGate.phase === 'ready';
   let arenaLeadLabel = journey.minted ? journey.agentName : 'Unbound lead';
   let arenaMissionTitle = journey.minted ? `Prove ${journey.agentName}.` : 'Prove the run.';
   let arenaMissionSummary = journey.minted
-    ? `${journey.shellLabel} enters Arena on a ${growthFocus.label} path. Clear one proof run, then send the result forward to Agent HQ.`
+    ? `${journey.shellLabel} enters Arena on a ${growthFocus.label} path. ${proofGate.detail}`
     : 'Lock a mode, commit to a stance, and clear one playable proof run.';
 
   $: walletOk = $isWalletConnected;
   $: journey = $agentJourneyStore;
   $: growthFocus = $currentJourneyGrowthFocus;
+  $: proofGate = $journeyProofGateStatus;
+  $: proofArenaReady = proofGate.phase === 'ready';
   $: arenaLeadLabel = journey.minted ? journey.agentName : 'Unbound lead';
   $: arenaMissionTitle = journey.minted ? `Prove ${journey.agentName}.` : 'Prove the run.';
   $: arenaMissionSummary = journey.minted
-    ? `${journey.shellLabel} enters Arena on a ${growthFocus.label} path. Clear one proof run, then send the result forward to Agent HQ.`
+    ? `${journey.shellLabel} enters Arena on a ${growthFocus.label} path. ${proofGate.detail}`
     : 'Lock a mode, commit to a stance, and clear one playable proof run.';
 
   $: state = $gameState;
@@ -68,6 +75,9 @@
   $: activeAgents = AGDEFS.filter(a => state.selectedAgents.includes(a.id));
   $: railRank = [...activeAgents].sort((a, b) => b.conf - a.conf);
   $: longBalance = Math.max(0, Math.min(100, Math.round(state.score)));
+  $: if (!proofArenaReady && (!state.inLobby || state.phase !== 'DRAFT' || state.running)) {
+    goLobby();
+  }
 
   // UI state
   let findings: Array<{def: typeof AGDEFS[0]; visible: boolean}> = [];
@@ -341,6 +351,20 @@
 
   // Squad Config handlers
   async function onSquadDeploy(e: { config: import('$lib/stores/gameState').SquadConfig }) {
+    if (!proofArenaReady) {
+      apiError = null;
+      pushFeedItem({
+        agentId: 'system',
+        agentName: 'SYSTEM',
+        agentIcon: '🧪',
+        agentColor: '#E8967D',
+        text: `Arena locked. ${proofGate.nextAction}`,
+        phase: 'DRAFT'
+      });
+      goLobby();
+      return;
+    }
+
     gameState.update(s => ({ ...s, squadConfig: e.config }));
     clearFeed();
     pushFeedItem({
@@ -1778,7 +1802,24 @@
     <div class="api-status synced">🟢 Synced</div>
   {/if}
 
-  {#if state.inLobby}
+  {#if !proofArenaReady}
+    <section class="proof-gate-block">
+      <div class="proof-gate-card">
+        <div class="proof-gate-kicker">ARENA LOCKED</div>
+        <h2>Proof-ready build required</h2>
+        <p>{proofGate.detail}</p>
+        <div class="proof-gate-next">{proofGate.nextAction}</div>
+        <div class="proof-gate-actions">
+          <button class="proof-gate-primary" type="button" onclick={() => goto(buildTerminalLink())}>
+            Return to Terminal
+          </button>
+          <button class="proof-gate-secondary" type="button" onclick={() => goto(buildAgentLink({ tab: 'train' }))}>
+            Open Agent HQ
+          </button>
+        </div>
+      </div>
+    </section>
+  {:else if state.inLobby}
     <Lobby />
   {:else if state.phase === 'DRAFT'}
     <SquadConfig selectedAgents={state.selectedAgents} ondeploy={onSquadDeploy} onback={onSquadBack} />
@@ -2391,7 +2432,15 @@
     backdrop-filter: blur(8px);
   }
 
-  .arena-page { width: 100%; height: 100%; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .arena-page {
+    width: 100%;
+    min-height: 100%;
+    position: relative;
+    overflow-x: hidden;
+    overflow-y: visible;
+    display: flex;
+    flex-direction: column;
+  }
   .arena-space-theme {
     --space-line: rgba(232, 150, 125, 0.25);
     --space-line-strong: rgba(232, 150, 125, 0.45);
@@ -4262,4 +4311,113 @@
   }
   .api-status.synced { background: rgba(0,170,68,0.2); color: #00aa44; }
   .api-status.error { background: rgba(255,45,85,0.15); color: #ff6666; }
+
+  .proof-gate-block {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    padding: clamp(18px, 2.8vw, 30px) clamp(16px, 3vw, 28px) calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .proof-gate-card {
+    width: min(760px, 100%);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 24px;
+    background:
+      radial-gradient(circle at top right, rgba(232,150,125,.16), transparent 32%),
+      linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)),
+      rgba(6, 10, 18, .94);
+    box-shadow: 0 24px 72px rgba(0,0,0,.34);
+    padding: clamp(18px, 3vw, 28px);
+    text-align: left;
+    display: grid;
+    gap: 14px;
+  }
+  .proof-gate-kicker {
+    font-family: var(--fd);
+    font-size: 10px;
+    letter-spacing: 2.8px;
+    color: var(--yel);
+  }
+  .proof-gate-card h2 {
+    margin: 0;
+    font-size: clamp(30px, 4.8vw, 48px);
+    line-height: 0.94;
+    letter-spacing: .02em;
+  }
+  .proof-gate-card p {
+    margin: 0;
+    color: rgba(255,255,255,.72);
+    line-height: 1.55;
+    max-width: 48ch;
+  }
+  .proof-gate-next {
+    padding: 13px 15px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(232,150,125,.16), rgba(232,150,125,.08));
+    border: 1px solid rgba(232,150,125,.22);
+    color: #ffe1d5;
+    font-size: 13px;
+    line-height: 1.5;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .proof-gate-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .proof-gate-primary,
+  .proof-gate-secondary {
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-family: var(--fd);
+    font-size: 11px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease;
+  }
+  .proof-gate-primary {
+    background: var(--yel);
+    color: #101010;
+  }
+  .proof-gate-secondary {
+    background: transparent;
+    border-color: rgba(255,255,255,.22);
+    color: rgba(255,255,255,.82);
+  }
+  .proof-gate-primary:hover,
+  .proof-gate-secondary:hover {
+    transform: translateY(-1px);
+  }
+
+  @media (max-height: 840px) {
+    .proof-gate-block {
+      align-content: start;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .proof-gate-block {
+      place-items: stretch;
+      align-content: start;
+      padding-top: 14px;
+    }
+    .proof-gate-card {
+      gap: 12px;
+      border-radius: 20px;
+    }
+    .proof-gate-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+    .proof-gate-primary,
+    .proof-gate-secondary {
+      width: 100%;
+      justify-content: center;
+    }
+  }
 </style>

@@ -19,7 +19,8 @@ Purpose:
    - `TerminalDesktopLayout`
 3. Action runtime handles chart-scan and trade-plan actions; chat runtime handles intel/chat turns; community runtime handles share modal state.
 4. Scan completion updates local decision state, chat messages, and trade setup affordances.
-5. User can track, quick-trade, copy-trade, or share to community without leaving the route.
+5. Strategy lab runtime lets the player clone a build, run a backtest or simulation, inspect internal role outputs, and decide whether to promote or iterate.
+6. User can track, quick-trade, copy-trade, or share to community without leaving the route.
 
 ## Guardrails
 
@@ -31,6 +32,7 @@ Purpose:
 ## Key UI Blocks
 
 - terminal control bar and live ticker strip
+- strategy variant workbench with role-stack analysis, risk gate, blockers, and next-step recommendations
 - chart surface plus chart-driven scan/chat/share actions
 - war room / verdict / decision panels
 - intel feed and chat section
@@ -43,6 +45,7 @@ Purpose:
 - pair, timeframe, and shared market context: `gameState`
 - live prices: `priceStore`; live ticker is route-loaded display data
 - scan/intel result projection: server APIs plus route-local `latestScan` and chat state
+- strategy build variants and run reports: `agentVariantStore`
 - layout widths, collapse state, mobile tab, density mode, and share modal: route-local runtimes
 - tracked signal, quick trade, and copy-trade durable state: shared stores backed by API flows
 

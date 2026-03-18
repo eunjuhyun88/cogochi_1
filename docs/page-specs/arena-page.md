@@ -21,11 +21,13 @@ This file defines the route contract while making the Steam release simplificati
 ## Core Flow
 
 1. User enters Arena as the next mission step.
-2. Route establishes the current mission and encounter state quickly.
-3. User commits to a stance or intervention.
-4. Encounter resolves through the active battle phase.
-5. Result screen shows consequence, score change, and next recommended action.
-6. User exits toward `Agent HQ` or the next mission step.
+2. Route checks the current strategy build proof gate before exposing lobby or draft actions.
+3. If the build is not proof-ready, Arena stays blocked and routes the user back toward `Terminal` or `Agent HQ` training.
+4. If the build is proof-ready, route establishes the current mission and encounter state quickly.
+5. User commits to a stance or intervention.
+6. Encounter resolves through the active battle phase.
+7. Result screen shows consequence, score change, and next recommended action.
+8. User exits toward `Agent HQ` or the next mission step.
 
 ## Release Target Contract
 
@@ -39,10 +41,13 @@ For the Steam-target version of `/arena`:
    - current stake
    - current next action
 5. The result path must create replay desire, not only summarize telemetry.
+6. The route should behave as one page with one obvious scroll container; avoid clipped content caused by nested hidden-overflow shells.
 
 ## Guardrails
 
 - Do not let pre-match setup dominate first view.
+- Do not let unverified builds enter live proof flow; Arena is a validation surface, not the first training step.
+- Do not force users to discover a hidden inner scroll region just to see the bottom of the screen.
 - Do not make tiny HUD labels compete with the playfield.
 - Do not require wallet connection for the core mission loop.
 - Do not expose tournament or bracket complexity before the base encounter is fun.
@@ -51,6 +56,7 @@ For the Steam-target version of `/arena`:
 ## Key UI Blocks
 
 - mission header with compact status
+- proof-gate block state with training CTA when the build is not ready
 - main encounter field
 - one compact mission or objective card
 - one compact combat log or event feed

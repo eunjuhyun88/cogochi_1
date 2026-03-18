@@ -16,7 +16,7 @@ Purpose:
 2. The top-level standby state shows the active creature's live presence, stage, streak, and next recommended action.
 3. Left roster rail exposes the active cast with level, win rate, retained memory count, and source context.
 4. Selecting one creature updates the workbench spotlight and model-training cards in place.
-5. The main workbench shows doctrine, retained lessons, backtest or comparison context, and release-readiness framing for the selected creature.
+5. The main workbench shows doctrine, retained lessons, role-based lab analysis, blockers, suggested tweaks, and release-readiness framing for the selected creature.
 6. CTA buttons route the user back into Terminal, Arena, Market, or Passport depending on the next training step.
 
 ## Guardrails
@@ -36,13 +36,14 @@ Purpose:
 - selected-creature spotlight card
 - doctrine card
 - retained-memory card
-- backtest or comparison card when present
+- variant workbench with backtest/simulation runs, analyst/research/risk/execution checks, and before/after delta
 - next-moves queue
 
 ## State Authority
 
 - roster metadata and character identity: `AGDEFS`
 - learned performance projection: `agentStats`
+- variant testing and structured run outputs: `agentVariantStore`
 - selected creature: route-local state
 - navigation handoff: deep link helpers to Terminal, Arena, Market, and Passport
 
